@@ -7534,5 +7534,53 @@
       initCloudSync();
     })();
   </script>
+  <script>
+(() => {
+  const PERIOD_LABELS = {
+    day: { short: "Jour", title: "Temps d'étude (Jour)" },
+    week: { short: "Semaine", title: "Temps d'étude (Semaine)" },
+    month: { short: "Mois", title: "Temps d'étude (Mois)" }
+  };
+
+  function applyStatsPeriod(period) {
+    if (!PERIOD_LABELS[period]) return;
+
+    const buttons = document.querySelectorAll('.seg-btn[data-stats-period]');
+    buttons.forEach((btn) => {
+      const isMatch = btn.dataset.statsPeriod === period;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-pressed', String(isMatch));
+    });
+
+    window.currentStatsPeriod = period;
+    window.statsPeriod = period;
+
+    // Met à jour le titre "Temps d'étude (...)" s'il existe
+    document.querySelectorAll('h2, h3, h4, .card-title, .chart-title').forEach((el) => {
+      const text = el.textContent.trim();
+      if (text.startsWith("Temps d'étude")) {
+        el.textContent = PERIOD_LABELS[period].title;
+      }
+    });
+
+    // Appelle une fonction de rendu si elle existe dans le scope global
+    for (const fnName of ['renderStats', 'updateStats', 'refreshStats', 'renderStatistics']) {
+      if (typeof window[fnName] === 'function') {
+        window[fnName](period);
+      }
+    }
+
+    // Notifie d'éventuels écouteurs personnalisés
+    document.dispatchEvent(new CustomEvent('stats:period-change', { detail: { period } }));
+  }
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('.seg-btn[data-stats-period]');
+    if (!btn) return;
+    applyStatsPeriod(btn.dataset.statsPeriod);
+  });
+})();
+</script>
+
 </body>
 </html>
