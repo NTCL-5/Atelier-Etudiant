@@ -7179,6 +7179,7 @@
       }
 
       function render() {
+        window.__atelierRender = render;
         applyTheme();
         renderSidebar();
         const meta = VIEWS.find(v => v.id === state.activeView) || VIEWS[0];
@@ -7590,25 +7591,20 @@
     }
   }
 
-  function triggerAppRerender() {
-    for (const fnName of ['render', 'renderApp', 'renderView', 'renderStats', 'updateStats']) {
-      if (typeof window[fnName] === 'function') {
-        window[fnName]();
-        break;
-      }
+     const targetState = typeof state === 'object' && state !== null ? state : window.__atelierState;
+    if (targetState) {
+      targetState.statsPeriod = period;
+      targetState.statsOffset = 0;
     }
-  }
-
-  function setStatsPeriodFromButton(btn) {
-    const period = btn?.dataset?.statsPeriod;
-    if (!['day', 'week', 'month'].includes(period)) return;
-
-    if (typeof state === 'object' && state !== null) {
-      state.statsPeriod = period;
-      state.statsOffset = 0;
+    if (typeof saveState === 'function') {
+      saveState();
     }
-
-    triggerAppRerender();
+    if (typeof window.__atelierRender === 'function') {
+      window.__atelierRender();
+    }
+    if (typeof scheduleStatsPeriodSliderSync === 'function') {
+      scheduleStatsPeriodSliderSync(false);
+    }
 
     requestAnimationFrame(() => {
       const freshBtn = document.querySelector(`.seg-btn[data-stats-period="${period}"]`) || btn;
