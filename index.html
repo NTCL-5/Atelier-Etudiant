@@ -3169,41 +3169,42 @@
       }
 
       async function initCloudSync() {
-        
-     	  const firebaseConfig = {
-	  apiKey: "AIzaSyA1rNOaLq5DiQC9o6j-RNCQ5r8sH_QUbPY",
-	  authDomain: "atelier-etudiant.firebaseapp.com",
- 	 projectId: "atelier-etudiant",
-	  storageBucket: "atelier-etudiant.firebasestorage.app",
- 	 messagingSenderId: "561109453034",
- 	 appId: "1:561109453034:web:01bcf0efda50d078ff2f93",
- 	 measurementId: "G-1BP83Y7KNJ"
-	};
+  const firebaseConfig = {
+    apiKey: "AIzaSyA1rNOaLq5DiQC9o6j-RNCQ5r8sH_QUbPY",
+    authDomain: "atelier-etudiant.firebaseapp.com",
+    projectId: "atelier-etudiant",
+    storageBucket: "atelier-etudiant.firebasestorage.app",
+    messagingSenderId: "561109453034",
+    appId: "1:561109453034:web:01bcf0efda50d078ff2f93",
+    measurementId: "G-1BP83Y7KNJ"
+  };
 
-          const app = initializeApp(firebaseConfig);
-          cloudSync.auth = getAuth(app);
-          cloudSync.db = getFirestore(app);
-          cloudSync.enabled = true;
+  const app = initializeApp(firebaseConfig);
+  cloudSync.auth = getAuth(app);
+  cloudSync.db = getFirestore(app);
+  cloudSync.enabled = true;
 
-          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-            await signInWithCustomToken(cloudSync.auth, __initial_auth_token);
-          }
+  if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+    await signInWithCustomToken(cloudSync.auth, __initial_auth_token);
+  }
 
-          onAuthStateChanged(cloudSync.auth, user => {
-            cloudSync.user = user || null;
-            if (user && !user.isAnonymous) {
-              cloudSync.statusKind = "online";
-              attachRealtimeUserListener(user);
-            } else {
-              if (cloudSync.unsubscribeDoc) {
-                cloudSync.unsubscribeDoc();
-                cloudSync.unsubscribeDoc = null;
-              }
-              cloudSync.statusKind = "idle";
-              cloudSync.detailText = "Mode local actif · Connectez-vous pour synchroniser vos appareils.";
-              updateAccountSyncUI();
-            }
-          });
+  onAuthStateChanged(cloudSync.auth, user => {
+    cloudSync.user = user || null;
+    if (user && !user.isAnonymous) {
+      cloudSync.statusKind = "online";
+      attachRealtimeUserListener(user);
+    } else {
+      if (cloudSync.unsubscribeDoc) {
+        cloudSync.unsubscribeDoc();
+        cloudSync.unsubscribeDoc = null;
+      }
+      cloudSync.statusKind = "idle";
+      cloudSync.detailText = "Mode local actif · Connectez-vous pour synchroniser vos appareils.";
+      updateAccountSyncUI();
+    }
+  });
+}
+
         } catch (err) {
           cloudSync.enabled = false;
           cloudSync.statusKind = "error";
