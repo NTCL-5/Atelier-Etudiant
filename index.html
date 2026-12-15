@@ -3177,14 +3177,16 @@
             updateAccountSyncUI();
             return;
           }
-          const firebaseConfig = typeof __firebase_config === "string"
-            ? JSON.parse(__firebase_config)
-            : __firebase_config;
-          if (!firebaseConfig || !firebaseConfig.apiKey) {
-            cloudSync.enabled = false;
-            updateAccountSyncUI();
-            return;
-          }
+     	  const firebaseConfig = {
+	  apiKey: "AIzaSyA1rNOaLq5DiQC9o6j-RNCQ5r8sH_QUbPY",
+	  authDomain: "atelier-etudiant.firebaseapp.com",
+ 	 projectId: "atelier-etudiant",
+	  storageBucket: "atelier-etudiant.firebasestorage.app",
+ 	 messagingSenderId: "561109453034",
+ 	 appId: "1:561109453034:web:01bcf0efda50d078ff2f93",
+ 	 measurementId: "G-1BP83Y7KNJ"
+	};
+
           const app = initializeApp(firebaseConfig);
           cloudSync.auth = getAuth(app);
           cloudSync.db = getFirestore(app);
