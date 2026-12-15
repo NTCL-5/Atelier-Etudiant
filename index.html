@@ -2977,6 +2977,11 @@
       }
 
       const state = loadState();
+window.__atelierSetStatsPeriod = (period) => {
+  state.statsPeriod = period;
+  state.statsOffset = 0;
+  if (typeof saveState === "function") saveState();
+};
 
       const cloudSync = {
         enabled: false,
