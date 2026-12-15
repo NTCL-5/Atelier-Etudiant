@@ -7534,160 +7534,109 @@
       initCloudSync();
     })();
   </script>
- <script>
+<script>
 (() => {
-  const PERIOD_LABELS = {
-    day: { short: "Jour", title: "Temps d'étude (Jour)" },
-    week: { short: "Semaine", title: "Temps d'étude (Semaine)" },
-    month: { short: "Mois", title: "Temps d'étude (Mois)" }
-  };
-
-  const style = document.createElement('style');
-  style.textContent = `
-    .seg-control-glass {
-      position: relative !important;
-      isolation: isolate;
-    }
-    .seg-control-glass .seg-btn {
-      position: relative;
-      z-index: 2;
-      background: transparent !important;
-      box-shadow: none !important;
-      border-color: transparent !important;
-      transition: color 0.22s ease, transform 0.16s ease;
-    }
-    .seg-control-glass .seg-btn:active {
-      transform: scale(0.96);
-    }
-    .seg-liquid-pill {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: 1;
-      border-radius: 999px;
-      pointer-events: none;
-      background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.32) 0%,
-        rgba(255, 255, 255, 0.12) 55%,
-        rgba(147, 197, 253, 0.22) 100%
-      );
-      border: 1px solid rgba(255, 255, 255, 0.42);
-      box-shadow:
-        0 6px 18px rgba(15, 23, 42, 0.25),
-        inset 0 1px 1px rgba(255, 255, 255, 0.55),
-        inset 0 -1px 2px rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(14px) saturate(160%);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
-      transition:
-        transform 0.42s cubic-bezier(0.22, 1.15, 0.36, 1),
-        width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    html.no-glass .seg-liquid-pill {
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      background: rgba(255, 255, 255, 0.18);
-      box-shadow: none;
-    }
-  `;
-  document.head.appendChild(style);
-
-  function getOrCreatePill(container) {
+  function getStatsSegmented() {
+    const firstBtn = document.querySelector('.seg-btn[data-stats-period]');
+    if (!firstBtn) return null;
+    const container = firstBtn.closest('.segmented') || firstBtn.parentElement;
     if (!container) return null;
-    container.classList.add('seg-control-glass');
-    let pill = container.querySelector('.seg-liquid-pill');
-    if (!pill) {
-      pill = document.createElement('span');
-      pill.className = 'seg-liquid-pill';
-      pill.setAttribute('aria-hidden', 'true');
-      container.prepend(pill);
-    }
-    return pill;
+    const buttons = [...container.querySelectorAll('.seg-btn[data-stats-period]')];
+    const thumb = container.querySelector('.seg-thumb');
+    return { container, buttons, thumb };
   }
 
-  function syncPillToButton(btn, instant = false) {
-    if (!btn || !btn.parentElement) return;
-    if (btn.offsetWidth === 0 || btn.offsetHeight === 0) return;
+  function glideStatsThumb(activeBtn, instant = false) {
+    const seg = getStatsSegmented();
+    if (!seg || !activeBtn) return;
 
-    const pill = getOrCreatePill(btn.parentElement);
-    if (!pill) return;
-
-    if (instant) {
-      pill.style.transition = 'none';
-    }
-    pill.style.width = `${btn.offsetWidth}px`;
-    pill.style.height = `${btn.offsetHeight}px`;
-    pill.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
-
-    if (instant) {
-      pill.getBoundingClientRect();
-      pill.style.transition = '';
-    }
-  }
-
-  function applyStatsPeriod(period, instant = false) {
-    if (!PERIOD_LABELS[period]) return;
-
-    const buttons = document.querySelectorAll('.seg-btn[data-stats-period]');
-    let activeBtn = null;
-
-    buttons.forEach((btn) => {
-      const isMatch = btn.dataset.statsPeriod === period;
-      btn.classList.toggle('active', isMatch);
-      btn.setAttribute('aria-pressed', String(isMatch));
-      if (isMatch) activeBtn = btn;
+    seg.buttons.forEach((btn) => {
+      const isActive = btn === activeBtn;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
     });
 
-    if (activeBtn) {
-      syncPillToButton(activeBtn, instant);
-    }
-
-    window.currentStatsPeriod = period;
-    window.statsPeriod = period;
-
-    document.querySelectorAll('h2, h3, h4, .card-title, .chart-title').forEach((el) => {
-      const text = el.textContent.trim();
-      if (text.startsWith("Temps d'étude")) {
-        el.textContent = PERIOD_LABELS[period].title;
+    if (seg.thumb) {
+      if (instant) {
+        seg.thumb.style.transition = 'none';
+      } else {
+        seg.thumb.style.transition =
+          'transform 0.4s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), left 0.4s cubic-bezier(0.22, 1.15, 0.36, 1)';
       }
-    });
 
-    for (const fnName of ['renderStats', 'updateStats', 'refreshStats', 'renderStatistics']) {
+      const left = activeBtn.offsetLeft;
+      const top = activeBtn.offsetTop;
+      const width = activeBtn.offsetWidth;
+      const height = activeBtn.offsetHeight;
+
+      if (width > 0 && height > 0) {
+        seg.thumb.style.width = `${width}px`;
+        seg.thumb.style.height = `${height}px`;
+        seg.thumb.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+      }
+
+      if (instant) {
+        seg.thumb.getBoundingClientRect();
+        seg.thumb.style.transition = '';
+      }
+    }
+  }
+
+  function triggerAppRerender() {
+    for (const fnName of ['render', 'renderApp', 'renderView', 'renderStats', 'updateStats']) {
       if (typeof window[fnName] === 'function') {
-        window[fnName](period);
+        window[fnName]();
+        break;
       }
     }
-
-    document.dispatchEvent(new CustomEvent('stats:period-change', { detail: { period } }));
   }
 
-  function refreshActivePill(instant = true) {
-    const active =
-      document.querySelector('.seg-btn[data-stats-period].active') ||
-      document.querySelector('.seg-btn[data-stats-period="week"]') ||
-      document.querySelector('.seg-btn[data-stats-period]');
-    if (active) {
-      syncPillToButton(active, instant);
+  function setStatsPeriodFromButton(btn) {
+    const period = btn?.dataset?.statsPeriod;
+    if (!['day', 'week', 'month'].includes(period)) return;
+
+    if (typeof state === 'object' && state !== null) {
+      state.statsPeriod = period;
+      state.statsOffset = 0;
     }
+
+    triggerAppRerender();
+
+    requestAnimationFrame(() => {
+      const freshBtn = document.querySelector(`.seg-btn[data-stats-period="${period}"]`) || btn;
+      glideStatsThumb(freshBtn, false);
+    });
   }
 
   document.addEventListener('click', (event) => {
     const btn = event.target.closest('.seg-btn[data-stats-period]');
     if (btn) {
-      applyStatsPeriod(btn.dataset.statsPeriod, false);
+      event.preventDefault();
+      setStatsPeriodFromButton(btn);
       return;
     }
-    setTimeout(() => refreshActivePill(true), 40);
+
+    // Recale la bulle si l'utilisateur change d'onglet latéral
+    setTimeout(() => {
+      const currentPeriod =
+        (typeof state === 'object' && state && state.statsPeriod) ||
+        document.querySelector('.seg-btn[data-stats-period].active')?.dataset?.statsPeriod ||
+        'week';
+      const activeBtn = document.querySelector(`.seg-btn[data-stats-period="${currentPeriod}"]`);
+      if (activeBtn) glideStatsThumb(activeBtn, true);
+    }, 30);
   });
 
-  window.addEventListener('resize', () => refreshActivePill(true));
-  document.addEventListener('DOMContentLoaded', () => refreshActivePill(true));
-  refreshActivePill(true);
+  window.addEventListener('resize', () => {
+    const currentPeriod =
+      (typeof state === 'object' && state && state.statsPeriod) ||
+      document.querySelector('.seg-btn[data-stats-period].active')?.dataset?.statsPeriod ||
+      'week';
+    const activeBtn = document.querySelector(`.seg-btn[data-stats-period="${currentPeriod}"]`);
+    if (activeBtn) glideStatsThumb(activeBtn, true);
+  });
 })();
 </script>
-
-
 
 </body>
 </html>
