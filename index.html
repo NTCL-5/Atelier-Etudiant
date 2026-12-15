@@ -3205,14 +3205,7 @@
   });
 }
 
-        } catch (err) {
-          cloudSync.enabled = false;
-          cloudSync.statusKind = "error";
-          cloudSync.detailText = "Synchronisation indisponible.";
-          updateAccountSyncUI();
-        }
-      }
-
+        
       function saveState() {
         touchStateStamp();
         try {
