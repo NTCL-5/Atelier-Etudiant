@@ -3169,14 +3169,7 @@
       }
 
       async function initCloudSync() {
-        try {
-          if (typeof __firebase_config === "undefined" || !__firebase_config) {
-            cloudSync.enabled = false;
-            cloudSync.statusKind = "idle";
-            cloudSync.detailText = "Mode local actif · Configuration cloud absente.";
-            updateAccountSyncUI();
-            return;
-          }
+        
      	  const firebaseConfig = {
 	  apiKey: "AIzaSyA1rNOaLq5DiQC9o6j-RNCQ5r8sH_QUbPY",
 	  authDomain: "atelier-etudiant.firebaseapp.com",
