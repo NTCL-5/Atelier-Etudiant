@@ -7556,29 +7556,37 @@
       btn.setAttribute('aria-pressed', String(isActive));
     });
 
-    if (seg.thumb) {
-      if (instant) {
-        seg.thumb.style.transition = 'none';
-      } else {
-        seg.thumb.style.transition =
-          'transform 0.4s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), left 0.4s cubic-bezier(0.22, 1.15, 0.36, 1)';
-      }
+    const thumb = seg.thumb;
+    if (!thumb) return;
 
-      const left = activeBtn.offsetLeft;
-      const top = activeBtn.offsetTop;
-      const width = activeBtn.offsetWidth;
-      const height = activeBtn.offsetHeight;
+    const btnRect = activeBtn.getBoundingClientRect();
+    const containerRect = seg.container.getBoundingClientRect();
+    if (btnRect.width === 0 || btnRect.height === 0 || containerRect.width === 0) return;
 
-      if (width > 0 && height > 0) {
-        seg.thumb.style.width = `${width}px`;
-        seg.thumb.style.height = `${height}px`;
-        seg.thumb.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-      }
+    // Centre la bulle exactement sur le bouton actif à l'intérieur de l'encadré
+    const left = btnRect.left - containerRect.left;
+    const top = btnRect.top - containerRect.top + (btnRect.height - thumb.offsetHeight || 0) / 2;
 
-      if (instant) {
-        seg.thumb.getBoundingClientRect();
-        seg.thumb.style.transition = '';
-      }
+    if (instant) {
+      thumb.style.transition = 'none';
+    } else {
+      thumb.style.transition =
+        'transform 0.4s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), top 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+    }
+
+    thumb.style.width = `${btnRect.width}px`;
+    if (thumb.offsetHeight > 0 && thumb.offsetHeight < btnRect.height) {
+      thumb.style.top = `${top}px`;
+    } else {
+      thumb.style.height = `${btnRect.height}px`;
+      thumb.style.top = `${btnRect.top - containerRect.top}px`;
+    }
+    thumb.style.left = '0px';
+    thumb.style.transform = `translate3d(${Math.round(left)}px, 0, 0)`;
+
+    if (instant) {
+      thumb.getBoundingClientRect();
+      thumb.style.transition = '';
     }
   }
 
@@ -7616,7 +7624,6 @@
       return;
     }
 
-    // Recale la bulle si l'utilisateur change d'onglet latéral
     setTimeout(() => {
       const currentPeriod =
         (typeof state === 'object' && state && state.statsPeriod) ||
@@ -7637,6 +7644,7 @@
   });
 })();
 </script>
+
 
 </body>
 </html>
