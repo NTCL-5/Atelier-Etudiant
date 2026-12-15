@@ -7180,6 +7180,7 @@
 
       function render() {
         window.__atelierRender = render;
+
         applyTheme();
         renderSidebar();
         const meta = VIEWS.find(v => v.id === state.activeView) || VIEWS[0];
@@ -7537,109 +7538,59 @@
   </script>
 <script>
 (() => {
-  function getStatsSegmented() {
-    const firstBtn = document.querySelector('.seg-btn[data-stats-period]');
-    if (!firstBtn) return null;
-    const container = firstBtn.closest('.segmented') || firstBtn.parentElement;
-    if (!container) return null;
-    const buttons = [...container.querySelectorAll('.seg-btn[data-stats-period]')];
+  function syncThumb(btn, instant = false) {
+    if (!btn) return;
+    const container = btn.closest('.segmented') || btn.parentElement;
+    if (!container) return;
     const thumb = container.querySelector('.seg-thumb');
-    return { container, buttons, thumb };
-  }
+    const buttons = [...container.querySelectorAll('.seg-btn[data-stats-period]')];
 
-  function glideStatsThumb(activeBtn, instant = false) {
-    const seg = getStatsSegmented();
-    if (!seg || !activeBtn) return;
-
-    seg.buttons.forEach((btn) => {
-      const isActive = btn === activeBtn;
-      btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-pressed', String(isActive));
+    buttons.forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', String(active));
     });
 
-    const thumb = seg.thumb;
-    if (!thumb) return;
-
-    const btnRect = activeBtn.getBoundingClientRect();
-    const containerRect = seg.container.getBoundingClientRect();
-    if (btnRect.width === 0 || btnRect.height === 0 || containerRect.width === 0) return;
-
-    // Centre la bulle exactement sur le bouton actif à l'intérieur de l'encadré
-    const left = btnRect.left - containerRect.left;
-    const top = btnRect.top - containerRect.top + (btnRect.height - thumb.offsetHeight || 0) / 2;
-
-    if (instant) {
-      thumb.style.transition = 'none';
-    } else {
-      thumb.style.transition =
-        'transform 0.4s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), top 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+    if (thumb && btn.offsetWidth > 0 && btn.offsetHeight > 0) {
+      if (instant) thumb.style.transition = 'none';
+      thumb.style.width = `${btn.offsetWidth}px`;
+      thumb.style.height = `${btn.offsetHeight}px`;
+      thumb.style.left = '0px';
+      thumb.style.top = `${btn.offsetTop}px`;
+      thumb.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0)`;
+      if (instant) {
+        thumb.getBoundingClientRect();
+        thumb.style.transition = '';
+      }
     }
-
-    thumb.style.width = `${btnRect.width}px`;
-    if (thumb.offsetHeight > 0 && thumb.offsetHeight < btnRect.height) {
-      thumb.style.top = `${top}px`;
-    } else {
-      thumb.style.height = `${btnRect.height}px`;
-      thumb.style.top = `${btnRect.top - containerRect.top}px`;
-    }
-    thumb.style.left = '0px';
-    thumb.style.transform = `translate3d(${Math.round(left)}px, 0, 0)`;
-
-    if (instant) {
-      thumb.getBoundingClientRect();
-      thumb.style.transition = '';
-    }
-  }
-
-     const targetState = typeof state === 'object' && state !== null ? state : window.__atelierState;
-    if (targetState) {
-      targetState.statsPeriod = period;
-      targetState.statsOffset = 0;
-    }
-    if (typeof saveState === 'function') {
-      saveState();
-    }
-    if (typeof window.__atelierRender === 'function') {
-      window.__atelierRender();
-    }
-    if (typeof scheduleStatsPeriodSliderSync === 'function') {
-      scheduleStatsPeriodSliderSync(false);
-    }
-
-    requestAnimationFrame(() => {
-      const freshBtn = document.querySelector(`.seg-btn[data-stats-period="${period}"]`) || btn;
-      glideStatsThumb(freshBtn, false);
-    });
   }
 
   document.addEventListener('click', (event) => {
     const btn = event.target.closest('.seg-btn[data-stats-period]');
-    if (btn) {
-      event.preventDefault();
-      setStatsPeriodFromButton(btn);
-      return;
+    if (!btn) return;
+
+    const period = btn.dataset.statsPeriod;
+    if (!['day', 'week', 'month'].includes(period)) return;
+
+    try {
+      if (typeof state === 'object' && state !== null) {
+        state.statsPeriod = period;
+        state.statsOffset = 0;
+      }
+    } catch (_) {}
+
+    if (typeof window.__atelierRender === 'function') {
+      window.__atelierRender();
     }
 
-    setTimeout(() => {
-      const currentPeriod =
-        (typeof state === 'object' && state && state.statsPeriod) ||
-        document.querySelector('.seg-btn[data-stats-period].active')?.dataset?.statsPeriod ||
-        'week';
-      const activeBtn = document.querySelector(`.seg-btn[data-stats-period="${currentPeriod}"]`);
-      if (activeBtn) glideStatsThumb(activeBtn, true);
-    }, 30);
-  });
-
-  window.addEventListener('resize', () => {
-    const currentPeriod =
-      (typeof state === 'object' && state && state.statsPeriod) ||
-      document.querySelector('.seg-btn[data-stats-period].active')?.dataset?.statsPeriod ||
-      'week';
-    const activeBtn = document.querySelector(`.seg-btn[data-stats-period="${currentPeriod}"]`);
-    if (activeBtn) glideStatsThumb(activeBtn, true);
+    requestAnimationFrame(() => {
+      const updatedBtn = document.querySelector(`.seg-btn[data-stats-period="${period}"]`) || btn;
+      syncThumb(updatedBtn, false);
+    });
   });
 })();
 </script>
+
 
 
 </body>
