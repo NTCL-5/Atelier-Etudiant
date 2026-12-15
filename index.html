@@ -7542,89 +7542,46 @@
     month: { short: "Mois", title: "Temps d'étude (Mois)" }
   };
 
-  // Styles de la bulle Liquid Glass glissante
+  // Nettoie toute bulle ajoutée séparément pour ne garder qu'un seul indicateur
+  document.querySelectorAll('.seg-liquid-pill').forEach((el) => el.remove());
+
   const style = document.createElement('style');
   style.textContent = `
-    .seg-control-glass {
-      position: relative !important;
-      isolation: isolate;
-    }
-    .seg-control-glass .seg-btn {
-      position: relative;
-      z-index: 2;
-      transition: color 0.25s ease, transform 0.18s ease;
-    }
-    .seg-control-glass .seg-btn.active {
-      background: transparent !important;
-      box-shadow: none !important;
-      border-color: transparent !important;
-    }
-    .seg-liquid-pill {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: 1;
-      border-radius: 999px;
-      pointer-events: none;
-      background: linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.32) 0%,
-        rgba(255, 255, 255, 0.12) 55%,
-        rgba(147, 197, 253, 0.22) 100%
-      );
-      border: 1px solid rgba(255, 255, 255, 0.42);
-      box-shadow:
-        0 6px 18px rgba(15, 23, 42, 0.25),
-        inset 0 1px 1px rgba(255, 255, 255, 0.55),
-        inset 0 -1px 2px rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(14px) saturate(160%);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
+    .seg-btn[data-stats-period] {
       transition:
-        transform 0.42s cubic-bezier(0.22, 1.15, 0.36, 1),
-        width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.25s ease;
+        background-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.25s ease,
+        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    html.no-glass .seg-liquid-pill {
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      background: rgba(255, 255, 255, 0.18);
-      box-shadow: none;
+    .seg-btn[data-stats-period]:active {
+      transform: scale(0.96);
     }
   `;
   document.head.appendChild(style);
 
-  function ensureLiquidPill(container) {
+  function findNativeIndicator(container) {
     if (!container) return null;
-    container.classList.add('seg-control-glass');
-    let pill = container.querySelector('.seg-liquid-pill');
-    if (!pill) {
-      pill = document.createElement('span');
-      pill.className = 'seg-liquid-pill';
-      pill.setAttribute('aria-hidden', 'true');
-      container.prepend(pill);
-    }
-    return pill;
+    return container.querySelector(
+      ':scope > :not(.seg-btn):not(span[aria-hidden="true"]), :scope > .indicator, :scope > .pill, :scope > .slider, :scope > .thumb, :scope > .active-bg'
+    );
   }
 
-  function moveLiquidPill(activeBtn, instant = false) {
+  function glideNativeIndicator(activeBtn) {
     if (!activeBtn || !activeBtn.parentElement) return;
     const container = activeBtn.parentElement;
-    const pill = ensureLiquidPill(container);
-    if (!pill) return;
+    const indicator = findNativeIndicator(container);
+    if (!indicator) return;
 
-    if (instant) pill.style.transition = 'none';
-    pill.style.width = `${activeBtn.offsetWidth}px`;
-    pill.style.height = `${activeBtn.offsetHeight}px`;
-    pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
-
-    if (instant) {
-      pill.getBoundingClientRect(); // force le reflow avant de réactiver l'animation
-      pill.style.transition = '';
+    indicator.style.transition =
+      'transform 0.42s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.38s cubic-bezier(0.22, 1, 0.36, 1), left 0.42s cubic-bezier(0.22, 1.15, 0.36, 1)';
+    indicator.style.width = `${activeBtn.offsetWidth}px`;
+    if (getComputedStyle(indicator).position === 'absolute') {
+      indicator.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
     }
   }
 
-  function applyStatsPeriod(period, instant = false) {
+  function applyStatsPeriod(period) {
     if (!PERIOD_LABELS[period]) return;
 
     const buttons = document.querySelectorAll('.seg-btn[data-stats-period]');
@@ -7638,7 +7595,7 @@
     });
 
     if (activeBtn) {
-      moveLiquidPill(activeBtn, instant);
+      glideNativeIndicator(activeBtn);
     }
 
     window.currentStatsPeriod = period;
@@ -7660,39 +7617,14 @@
     document.dispatchEvent(new CustomEvent('stats:period-change', { detail: { period } }));
   }
 
-  // Positionne la bulle dès le chargement et lors d'un redimensionnement
-  function initPillPosition() {
-    const initialActive =
-      document.querySelector('.seg-btn[data-stats-period].active') ||
-      document.querySelector('.seg-btn[data-stats-period="week"]') ||
-      document.querySelector('.seg-btn[data-stats-period]');
-    if (initialActive) {
-      moveLiquidPill(initialActive, true);
-    }
-  }
-
   document.addEventListener('click', (event) => {
     const btn = event.target.closest('.seg-btn[data-stats-period]');
-    if (!btn) {
-      // Si l'utilisateur clique sur l'onglet Statistiques dans la barre latérale, recalcule la position
-      setTimeout(initPillPosition, 30);
-      return;
-    }
-    applyStatsPeriod(btn.dataset.statsPeriod, false);
+    if (!btn) return;
+    applyStatsPeriod(btn.dataset.statsPeriod);
   });
-
-  window.addEventListener('resize', () => {
-    const active = document.querySelector('.seg-btn[data-stats-period].active');
-    if (active) moveLiquidPill(active, true);
-  });
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPillPosition);
-  } else {
-    initPillPosition();
-  }
 })();
 </script>
+
 
 </body>
 </html>
